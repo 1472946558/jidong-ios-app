@@ -1,0 +1,37 @@
+server:
+  port: ${PORT:8787}
+
+spring:
+  application:
+    name: jidong-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/treehole?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${SPRING_DATASOURCE_USERNAME:treehole}
+    password: ${SPRING_DATASOURCE_PASSWORD:change_me_in_production}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:10}
+  servlet:
+    multipart:
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:5MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:5MB}
+  jackson:
+    default-property-inclusion: non_null
+
+app:
+  environment: ${APP_ENVIRONMENT:local}
+  api-prefix: /api/v1
+  cors-origin: ${CORS_ORIGIN:*}
+  session-ttl-days: ${SESSION_TTL_DAYS:30}
+  demo-seed-enabled: ${TREEHOLE_ENABLE_DEMO_SEED:false}
+  sms-webhook-url: ${SMS_WEBHOOK_URL:}
+  auth-code-debug-response-enabled: ${AUTH_CODE_DEBUG_RESPONSE_ENABLED:false}
+  universal-login-code: ${UNIVERSAL_LOGIN_CODE:}
+  moderation-sensitive-keywords: ${MODERATION_SENSITIVE_KEYWORDS:诈骗,约炮,裸聊,兼职刷单,买卖器官}
+  post-rate-limit-count: ${POST_RATE_LIMIT_COUNT:3}
+  post-rate-limit-window-seconds: ${POST_RATE_LIMIT_WINDOW_SECONDS:600}
+  comment-rate-limit-count: ${COMMENT_RATE_LIMIT_COUNT:8}
+  comment-rate-limit-window-seconds: ${COMMENT_RATE_LIMIT_WINDOW_SECONDS:300}
+  message-rate-limit-count: ${MESSAGE_RATE_LIMIT_COUNT:20}
+  message-rate-limit-window-seconds: ${MESSAGE_RATE_LIMIT_WINDOW_SECONDS:60}
+  avatar-storage-dir: ${APP_AVATAR_STORAGE_DIR:./storage/avatars}
+  task: ${APP_TASK:}

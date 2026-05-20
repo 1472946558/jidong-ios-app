@@ -1,0 +1,539 @@
+openapi: 3.1.0
+info:
+  title: Jidong API
+  version: 1.0.0-draft
+  description: >
+    Draft contract baseline for the Jidong modular-monolith backend.
+    This file is intended to become the shared source of truth across
+    Java backend, iOS app, admin console, smoke tests, and mocks.
+servers:
+  - url: https://del.social.meteor-x.com
+    description: Production
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: User
+  - name: Plaza
+  - name: Whisper
+  - name: Chat
+  - name: Phrases
+  - name: Help
+  - name: Moderation
+  - name: Membership
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [AUTH_REQUIRED, MEMBERSHIP_REQUIRED, RATE_LIMITED]
+        message:
+          type: string
+    TokenPair:
+      type: object
+      required: [accessToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+    UserProfile:
+      type: object
+      required: [id, nickname, city]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nickname:
+          type: string
+        avatarUrl:
+          type: string
+          format: uri
+        gender:
+          type: string
+        birthday:
+          type: string
+          format: date
+        city:
+          type: string
+        bio:
+          type: string
+        membershipTier:
+          type: string
+    Topic:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sortOrder:
+          type: integer
+        enabled:
+          type: boolean
+    PostMedia:
+      type: object
+      required: [url, mediaType]
+      properties:
+        url:
+          type: string
+          format: uri
+        mediaType:
+          type: string
+          enum: [image, video]
+        sortOrder:
+          type: integer
+    Post:
+      type: object
+      required: [id, author, content, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        topicId:
+          type: integer
+        author:
+          $ref: "#/components/schemas/UserProfile"
+        content:
+          type: string
+          maxLength: 500
+        cityCode:
+          type: string
+        visibility:
+          type: string
+          enum: [public, followers, private]
+        status:
+          type: string
+          enum: [pending, approved, rejected, hidden]
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostMedia"
+        likeCount:
+          type: integer
+        favoriteCount:
+          type: integer
+        commentCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    ChatThread:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [direct, system]
+        userA:
+          type: string
+          format: uuid
+        userB:
+          type: string
+          format: uuid
+        lastMessageAt:
+          type: string
+          format: date-time
+        unreadCount:
+          type: integer
+        status:
+          type: string
+          enum: [active, muted, blocked, closed]
+    SubscriptionStatus:
+      type: object
+      required: [status]
+      properties:
+        productId:
+          type: string
+        platform:
+          type: string
+          enum: [ios]
+        status:
+          type: string
+          enum: [inactive, active, expired, grace_period]
+        expiresAt:
+          type: string
+          format: date-time
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, password, agreementAccepted]
+              properties:
+                account:
+                  type: string
+                password:
+                  type: string
+                agreementAccepted:
+                  type: boolean
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, password]
+              properties:
+                account:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+  /api/v1/profile/me:
+    get:
+      tags: [User]
+      summary: Get current profile
+      responses:
+        "200":
+          description: Current profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    put:
+      tags: [User]
+      summary: Update current profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname:
+                  type: string
+                avatarUrl:
+                  type: string
+                  format: uri
+                gender:
+                  type: string
+                birthday:
+                  type: string
+                  format: date
+                city:
+                  type: string
+                bio:
+                  type: string
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+  /api/v1/topics:
+    get:
+      tags: [Plaza]
+      summary: Get topic list
+      responses:
+        "200":
+          description: Topic list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Topic"
+  /api/v1/posts:
+    get:
+      tags: [Plaza]
+      summary: Get plaza feed
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: topicId
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post feed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Post"
+                  nextCursor:
+                    type: string
+    post:
+      tags: [Plaza]
+      summary: Create post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [topicId, content]
+              properties:
+                topicId:
+                  type: integer
+                content:
+                  type: string
+                  maxLength: 500
+                media:
+                  type: array
+                  items:
+                    type: string
+                cityCode:
+                  type: string
+      responses:
+        "200":
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+  /api/v1/posts/{id}/like:
+    post:
+      tags: [Plaza]
+      summary: Like post
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Like accepted
+  /api/v1/whispers/send:
+    post:
+      tags: [Whisper]
+      summary: Send one whisper
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                  maxLength: 500
+                isAnonymous:
+                  type: boolean
+                  default: true
+      responses:
+        "200":
+          description: Whisper sent
+  /api/v1/whispers/pick:
+    post:
+      tags: [Whisper]
+      summary: Pick one whisper
+      responses:
+        "200":
+          description: Pick result
+  /api/v1/chats/threads:
+    get:
+      tags: [Chat]
+      summary: Get chat threads
+      responses:
+        "200":
+          description: Thread list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatThread"
+    post:
+      tags: [Chat]
+      summary: Create or open direct thread
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetUserId]
+              properties:
+                targetUserId:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: Thread ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatThread"
+  /api/v1/chats/messages:
+    post:
+      tags: [Chat]
+      summary: Send chat message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [threadId, content]
+              properties:
+                threadId:
+                  type: string
+                  format: uuid
+                content:
+                  type: string
+                msgType:
+                  type: string
+                  enum: [text, image, system]
+      responses:
+        "200":
+          description: Message sent
+  /api/v1/phrases:
+    get:
+      tags: [Phrases]
+      summary: Get phrase templates
+      responses:
+        "200":
+          description: Phrase list
+  /api/v1/help/tickets:
+    post:
+      tags: [Help]
+      summary: Submit help ticket or feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, content]
+              properties:
+                type:
+                  type: string
+                content:
+                  type: string
+                attachments:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Ticket submitted
+  /api/v1/reports:
+    post:
+      tags: [Moderation]
+      summary: Submit report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetType, targetId, reasonCode]
+              properties:
+                targetType:
+                  type: string
+                  enum: [post, message, user]
+                targetId:
+                  type: string
+                reasonCode:
+                  type: string
+                detail:
+                  type: string
+      responses:
+        "200":
+          description: Report accepted
+  /api/v1/blocks:
+    post:
+      tags: [Moderation]
+      summary: Block user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [blockedUserId]
+              properties:
+                blockedUserId:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: User blocked
+  /api/v1/subscriptions/verify:
+    post:
+      tags: [Membership]
+      summary: Verify App Store subscription receipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, receiptData]
+              properties:
+                productId:
+                  type: string
+                receiptData:
+                  type: string
+                transactionId:
+                  type: string
+      responses:
+        "200":
+          description: Subscription state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionStatus"

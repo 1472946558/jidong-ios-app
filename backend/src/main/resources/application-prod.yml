@@ -1,0 +1,42 @@
+server:
+  port: 8080
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/jidong?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${SPRING_DATASOURCE_USERNAME:jidong}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:20}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:127.0.0.1}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:10MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:10MB}
+
+app:
+  environment: prod
+  api-prefix: /api/v1
+  domain: https://del.social.meteor-x.com
+  support-email: ${APP_SUPPORT_EMAIL:support@meteor-x.com}
+  upload-base-url: ${APP_UPLOAD_BASE_URL:https://del.social.meteor-x.com/static}
+  cors-origin: ${CORS_ORIGIN:https://del.social.meteor-x.com}
+  session-ttl-days: ${SESSION_TTL_DAYS:30}
+  demo-seed-enabled: false
+  auth-code-debug-response-enabled: false
+  universal-login-code: ${UNIVERSAL_LOGIN_CODE:}
+  moderation-sensitive-keywords: ${MODERATION_SENSITIVE_KEYWORDS:诈骗,约炮,裸聊,兼职刷单,买卖器官}
+  post-rate-limit-count: ${POST_RATE_LIMIT_COUNT:3}
+  post-rate-limit-window-seconds: ${POST_RATE_LIMIT_WINDOW_SECONDS:600}
+  comment-rate-limit-count: ${COMMENT_RATE_LIMIT_COUNT:8}
+  comment-rate-limit-window-seconds: ${COMMENT_RATE_LIMIT_WINDOW_SECONDS:300}
+  message-rate-limit-count: ${MESSAGE_RATE_LIMIT_COUNT:20}
+  message-rate-limit-window-seconds: ${MESSAGE_RATE_LIMIT_WINDOW_SECONDS:60}
+  avatar-storage-dir: ${APP_AVATAR_STORAGE_DIR:/var/lib/jidong/storage/avatars}
+  task: ${APP_TASK:}

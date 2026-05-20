@@ -1,0 +1,39 @@
+name: required-checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Backend tests
+        run: mvn test
+
+  release-hardening-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit release defaults
+        run: |
+          ! grep -q 'UNIVERSAL_LOGIN_CODE=888888' .env.example
+          ! grep -q 'TREEHOLE_CORS_ORIGIN=http://' .env.example
+
+  ios-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS app
+        run: |
+          xcodebuild -project ios/TreeHole.xcodeproj -scheme TreeHole -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build

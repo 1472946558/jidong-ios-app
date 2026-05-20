@@ -1,0 +1,4 @@
+{$TREEHOLE_DOMAIN} {
+  encode gzip zstd
+  reverse_proxy treehole-api:8787
+}

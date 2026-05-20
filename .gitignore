@@ -1,0 +1,17 @@
+.DS_Store
+
+# Local env
+.env.local
+.env.*
+!.env.example
+!.env.local.example
+
+# Build artifacts
+backend/target/
+backend/node_modules/
+backend/storage/avatars/
+tmp/
+
+# Xcode local state
+ios/TreeHole.xcodeproj/xcuserdata/
+ios/TreeHole.xcodeproj/project.xcworkspace/xcuserdata/

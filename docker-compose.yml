@@ -1,0 +1,75 @@
+services:
+  treehole-mysql:
+    image: mysql:8.0
+    container_name: treehole-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-treehole}
+      MYSQL_USER: ${MYSQL_USER:-treehole}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me_in_production}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_change_me_in_production}
+    ports:
+      - "${MYSQL_PORT_BIND:-127.0.0.1:13306}:3306"
+    volumes:
+      - jidong_mysql_data:/var/lib/mysql
+      - ./deploy/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u${MYSQL_USER:-treehole} -p${MYSQL_PASSWORD:-change_me_in_production} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  treehole-api:
+    build:
+      context: ./backend
+    container_name: treehole-api
+    restart: unless-stopped
+    depends_on:
+      treehole-mysql:
+        condition: service_healthy
+    environment:
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-local}
+      PORT: 8787
+      CORS_ORIGIN: ${TREEHOLE_CORS_ORIGIN:-*}
+      SPRING_DATASOURCE_URL: jdbc:mysql://treehole-mysql:3306/${MYSQL_DATABASE:-treehole}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-treehole}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-change_me_in_production}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      TREEHOLE_ENABLE_DEMO_SEED: ${TREEHOLE_ENABLE_DEMO_SEED:-false}
+      SMS_WEBHOOK_URL: ${SMS_WEBHOOK_URL:-}
+      AUTH_CODE_DEBUG_RESPONSE_ENABLED: ${AUTH_CODE_DEBUG_RESPONSE_ENABLED:-false}
+      UNIVERSAL_LOGIN_CODE: ${UNIVERSAL_LOGIN_CODE:-}
+    ports:
+      - "${TREEHOLE_API_PORT_BIND:-127.0.0.1:8787}:8787"
+    expose:
+      - "8787"
+    volumes:
+      - ./backend/storage:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8787/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  treehole-caddy:
+    image: caddy:2
+    container_name: treehole-caddy
+    restart: unless-stopped
+    depends_on:
+      treehole-api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TREEHOLE_DOMAIN: ${TREEHOLE_DOMAIN}
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - treehole_caddy_data:/data
+      - treehole_caddy_config:/config
+
+volumes:
+  treehole_caddy_data:
+  treehole_caddy_config:
+  jidong_mysql_data:
